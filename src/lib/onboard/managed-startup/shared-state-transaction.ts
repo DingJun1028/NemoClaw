@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fsyncDirectory, sameStableMetadata } from "../../core/private-file";
 import { parseSandboxMessagingPlan } from "../../messaging/plan-validation";
 import {
   selectEnabledMessagingAgentRender,
@@ -226,20 +227,6 @@ function requireDirectory(
 function requireTransactionBoundaries(options: ResolvedOptions): void {
   requireDirectory(options.sandboxRoot, options);
   requireDirectory(options.transactionParentDirectory, options, TRANSACTION_PARENT_DIRECTORY_MODE);
-}
-
-function sameStableMetadata(left: fs.BigIntStats, right: fs.BigIntStats): boolean {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.nlink === right.nlink &&
-    left.uid === right.uid &&
-    left.gid === right.gid &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
 }
 
 function readStableFile(target: string, maxBytes: number): StableFile {
@@ -523,15 +510,6 @@ function atomicWriteTrustedFile(
       // Preserve the primary failure.
     }
     fail(`could not atomically write ${target}: ${(error as Error).message}`);
-  }
-}
-
-function fsyncDirectory(directory: string): void {
-  const descriptor = fs.openSync(directory, fs.constants.O_RDONLY);
-  try {
-    fs.fsyncSync(descriptor);
-  } finally {
-    fs.closeSync(descriptor);
   }
 }
 

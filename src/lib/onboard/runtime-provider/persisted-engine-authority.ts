@@ -4,11 +4,11 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-
 import type {
   ContainerEngine,
   ContainerEngineOperationScope,
 } from "../../adapters/container-engine";
+import { fsyncDirectory, sameStableMetadata } from "../../core/private-file";
 
 export const PERSISTED_ENGINE_AUTHORITY_SCHEMA_VERSION = 1 as const;
 export const PERSISTED_ENGINE_AUTHORITY_DIRECTORY = "runtime-provider-authority";
@@ -200,20 +200,6 @@ function requirePrivateDirectory(directory: string): void {
   }
 }
 
-function sameStableMetadata(left: fs.BigIntStats, right: fs.BigIntStats): boolean {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.nlink === right.nlink &&
-    left.uid === right.uid &&
-    left.gid === right.gid &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
-}
-
 function readPrivateRecord(target: string): string | null {
   const noFollow = fs.constants.O_NOFOLLOW;
   if (typeof noFollow !== "number") {
@@ -255,15 +241,6 @@ function readPrivateRecord(target: string): string | null {
       fail("authority file changed during its stable read");
     }
     return contents.toString("utf8");
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}
-
-function fsyncDirectory(directory: string): void {
-  const descriptor = fs.openSync(directory, "r");
-  try {
-    fs.fsyncSync(descriptor);
   } finally {
     fs.closeSync(descriptor);
   }

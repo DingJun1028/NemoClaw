@@ -4,11 +4,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-
 import type {
   ContainerEngine,
   ContainerEngineCommandResult,
 } from "../../adapters/container-engine";
+import { fsyncDirectory, sameStableMetadata } from "../../core/private-file";
 import { readMcpLockProcessIdentity } from "../../state/mcp-lifecycle-lock-identity";
 import {
   normalizePersistedEngineAuthority,
@@ -679,20 +679,6 @@ function requirePrivateDirectory(directory: string): void {
   verifyPrivateDirectory(directory);
 }
 
-function sameStableMetadata(left: fs.BigIntStats, right: fs.BigIntStats): boolean {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.nlink === right.nlink &&
-    left.uid === right.uid &&
-    left.gid === right.gid &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
-}
-
 function repairInterruptedExclusivePublication(target: string): void {
   const directory = path.dirname(target);
   const targetBasename = path.basename(target);
@@ -782,15 +768,6 @@ function readPrivateFile(target: string, maxBytes = MAX_RECORD_BYTES): string | 
       fail("ledger file changed during its stable read");
     }
     return contents.toString("utf8");
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}
-
-function fsyncDirectory(directory: string): void {
-  const descriptor = fs.openSync(directory, "r");
-  try {
-    fs.fsyncSync(descriptor);
   } finally {
     fs.closeSync(descriptor);
   }
