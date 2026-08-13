@@ -21,6 +21,7 @@ const PID_FILE = `${PROCESS_MARKER}.pid`;
 const STATE_FILE = `${PROCESS_MARKER}.json`;
 const LOG_FILE = `${PROCESS_MARKER}.log`;
 const START_TIMEOUT_MS = 5000;
+const SPAWN_ERROR_WAIT_MS = 200;
 
 export type GooglechatWebhookProxyState =
   | { readonly running: false; readonly port: null; readonly upstreamPort: null }
@@ -298,14 +299,29 @@ export async function startGooglechatWebhookProxy(
     }),
   });
   closeSync(logFd);
-  child.on("error", () => {});
+  const spawnFailure: { error: Error | null } = { error: null };
+  child.on("error", (error) => {
+    spawnFailure.error ??= error;
+  });
 
-  if (child.pid === undefined) throw new Error("Google Chat webhook proxy failed to start.");
+  if (child.pid === undefined) {
+    const errorDeadline = Date.now() + SPAWN_ERROR_WAIT_MS;
+    while (spawnFailure.error === null && Date.now() < errorDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    removeProxyState(pidDir);
+    throw new Error(
+      spawnFailure.error === null
+        ? "Google Chat webhook proxy failed to start."
+        : `Google Chat webhook proxy failed to start: ${spawnFailure.error.message}`,
+    );
+  }
   child.unref();
   writePidFile(pidDir, child.pid);
 
   const deadline = Date.now() + START_TIMEOUT_MS;
   while (Date.now() < deadline) {
+    if (spawnFailure.error !== null) break;
     const state = readGooglechatWebhookProxyState(pidDir);
     if (state.running && state.upstreamPort === upstreamPort) return state.port;
     if (!processIsAlive(child.pid)) break;
@@ -318,5 +334,9 @@ export async function startGooglechatWebhookProxy(
     // Already exited.
   }
   removeProxyState(pidDir);
-  throw new Error("Google Chat webhook proxy did not become ready.");
+  throw new Error(
+    spawnFailure.error === null
+      ? "Google Chat webhook proxy did not become ready."
+      : `Google Chat webhook proxy failed to start: ${spawnFailure.error.message}`,
+  );
 }

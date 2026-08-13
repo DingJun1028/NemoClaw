@@ -177,6 +177,24 @@ describe("onboard/config", () => {
       expect(() => loadOnboardConfig()).not.toThrow();
       expect(loadOnboardConfig()).toBeNull();
     });
+
+    it("warns when the config file exists but does not match the onboard schema", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const configPath = join(homedir(), ".nemoclaw", "config.json");
+      store.set(configPath, JSON.stringify({ endpointType: "bogus" }));
+      expect(loadOnboardConfig()).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toContain(configPath);
+    });
+
+    it("warns when the config file exists but cannot be parsed", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const configPath = join(homedir(), ".nemoclaw", "config.json");
+      store.set(configPath, "{ not json");
+      expect(loadOnboardConfig()).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toContain(configPath);
+    });
   });
 
   describe("saveOnboardConfig", () => {

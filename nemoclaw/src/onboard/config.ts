@@ -149,8 +149,15 @@ export function loadOnboardConfig(): NemoClawOnboardConfig | null {
   // Treat unreadable config as "no config" so plugin register doesn't abort.
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
-    return isOnboardConfig(parsed) ? parsed : null;
-  } catch {
+    if (!isOnboardConfig(parsed)) {
+      console.warn(`Ignoring invalid NemoClaw onboarding config at ${path}.`);
+      return null;
+    }
+    return parsed;
+  } catch (error) {
+    console.warn(
+      `Ignoring unreadable NemoClaw onboarding config at ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return null;
   }
 }

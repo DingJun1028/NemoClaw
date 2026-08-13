@@ -101,7 +101,10 @@ export function loadState(): NemoClawState {
     // files remain compatible as the plugin state schema evolves.
     const persisted: unknown = JSON.parse(readFileSync(path, "utf-8"));
     return { ...blankState(), ...readStatePatch(persisted) };
-  } catch {
+  } catch (error) {
+    console.warn(
+      `Could not read NemoClaw state from ${path}; starting from blank state: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return blankState();
   }
 }

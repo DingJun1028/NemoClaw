@@ -80,6 +80,15 @@ describe("blueprint/state", () => {
       expect(loaded.lastRunId).toBeNull();
     });
 
+    it("warns and falls back to blank state when the persisted file is not valid JSON", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      store.set(STATE_PATH, "{ not json");
+      const loaded = loadState();
+      expect(loaded.lastRunId).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toContain(STATE_PATH);
+    });
+
     it("ignores malformed persisted field types while preserving valid partial state", () => {
       store.set(
         STATE_PATH,
