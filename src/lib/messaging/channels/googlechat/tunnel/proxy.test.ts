@@ -207,4 +207,23 @@ describe("Google Chat webhook route proxy", () => {
     expect(response.headers.has("server")).toBe(false);
     expect(response.headers.has("x-debug-token")).toBe(false);
   });
+
+  it("propagates the spawn error when the proxy process cannot start", async () => {
+    const pidDir = mkdtempSync(join(tmpdir(), "nemoclaw-googlechat-proxy-"));
+    cleanupDirs.add(pidDir);
+    const originalExecPath = process.execPath;
+    process.execPath = join(pidDir, "missing-node-binary");
+    try {
+      await expect(startGooglechatWebhookProxy(pidDir, 8080)).rejects.toThrow(
+        /Google Chat webhook proxy failed to start: .*ENOENT/,
+      );
+    } finally {
+      process.execPath = originalExecPath;
+    }
+    expect(readGooglechatWebhookProxyState(pidDir)).toEqual({
+      running: false,
+      port: null,
+      upstreamPort: null,
+    });
+  });
 });
