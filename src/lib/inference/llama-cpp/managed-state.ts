@@ -4,6 +4,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fsyncDirectory } from "../../core/private-file";
 import {
   type HostLocalInferenceReceipt,
   type HostLocalInferenceReceiptWriter,
@@ -113,15 +114,6 @@ function readPrivateFile(target: string): string | null {
       throw new Error("Managed llama.cpp state changed during its read.");
     }
     return value;
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}
-
-function fsyncDirectory(directory: string): void {
-  const descriptor = fs.openSync(directory, "r");
-  try {
-    fs.fsyncSync(descriptor);
   } finally {
     fs.closeSync(descriptor);
   }

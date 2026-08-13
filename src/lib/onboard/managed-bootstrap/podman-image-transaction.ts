@@ -3,11 +3,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
-
 import type {
   ContainerEngine,
   ContainerEngineCommandResult,
 } from "../../adapters/container-engine";
+import { sameStableMetadata } from "../../core/private-file";
 import type { ManagedStartupRootApplyRequest } from "../managed-startup/root-apply";
 import { cleanupTempDir, secureTempFile } from "../temp-files";
 import {
@@ -407,20 +407,6 @@ function stageProtectedEnvelope(
     "protected root request staging",
     DEFAULT_COMMAND_TIMEOUT_MS,
     archive,
-  );
-}
-
-function sameStableMetadata(left: fs.BigIntStats, right: fs.BigIntStats): boolean {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.nlink === right.nlink &&
-    left.uid === right.uid &&
-    left.gid === right.gid &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
   );
 }
 

@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs, { type BigIntStats } from "node:fs";
 import path from "node:path";
+import { fsyncDirectory, sameStableMetadata } from "../../core/private-file";
 import {
   parseHostLocalInferenceReceipt,
   serializeHostLocalInferenceReceipt,
@@ -299,15 +300,6 @@ function currentUid(): number {
   return process.getuid();
 }
 
-function fsyncDirectory(directory: string): void {
-  const descriptor = fs.openSync(directory, "r");
-  try {
-    fs.fsyncSync(descriptor);
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}
-
 function requireDirectory(root: string): void {
   const existed = fs.existsSync(root);
   fs.mkdirSync(root, { recursive: true, mode: DIRECTORY_MODE });
@@ -326,20 +318,6 @@ function requireDirectory(root: string): void {
 
 function recordPath(root: string, transactionId: string): string {
   return path.join(root, `${exactText(transactionId, SHA256, "transaction identity")}.json`);
-}
-
-function sameStableMetadata(left: BigIntStats, right: BigIntStats): boolean {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.nlink === right.nlink &&
-    left.uid === right.uid &&
-    left.gid === right.gid &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
 }
 
 function reconcileExclusivePublishOrphan(
